@@ -8,52 +8,13 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Loader2, Trophy, Check, AlertCircle, Trash2, Shield, CalendarClock } from 'lucide-react'
+import { ArrowLeft, Loader2, Trophy, Check, AlertCircle, Trash2, CalendarClock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import PlayoffScheduleEditor from '@/components/admin/PlayoffScheduleEditor'
 
-function AuthGate({ onAuth }) {
-  const [pw, setPw] = useState('')
-  const [err, setErr] = useState('')
-  const [checking, setChecking] = useState(false)
-  const submit = async (e) => {
-    e.preventDefault()
-    setChecking(true); setErr('')
-    try {
-      const res = await fetch('/api/admin/auth', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw }),
-      })
-      if (res.ok) { sessionStorage.setItem('admin_auth', 'true'); onAuth() }
-      else setErr('Invalid password')
-    } catch { setErr('Connection error') }
-    setChecking(false)
-  }
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="card rounded-xl p-8 w-full max-w-sm">
-        <div className="text-center mb-6">
-          <Shield className="w-10 h-10 text-titos-gold mx-auto mb-3" aria-hidden="true" />
-          <h1 className="font-display text-2xl font-black text-titos-white">Admin Access</h1>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
-          <label htmlFor="pw" className="sr-only">Password</label>
-          <input
-            id="pw" type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Password" autoFocus
-            className="w-full px-4 py-3 bg-titos-elevated border border-titos-border rounded-lg text-titos-white placeholder-titos-gray-500 focus:outline-none focus:border-titos-gold/50"
-          />
-          {err && <p className="text-status-live text-sm text-center" role="alert">{err}</p>}
-          <button type="submit" disabled={checking} className="w-full btn-primary justify-center cursor-pointer">
-            {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sign In'}
-          </button>
-        </form>
-      </div>
-    </div>
-  )
-}
+// Auth is handled by the shared AuthGate in app/admin/layout.js (AdminShell).
 
 export default function PlayoffAdminPage() {
-  const [authed, setAuthed] = useState(false)
   const [seasons, setSeasons] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
@@ -61,10 +22,6 @@ export default function PlayoffAdminPage() {
   const [editingId, setEditingId] = useState(null)
   // Bumped after Build/Wipe so an open editor reloads its matches.
   const [editorVersion, setEditorVersion] = useState(0)
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && sessionStorage.getItem('admin_auth') === 'true') setAuthed(true)
-  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -75,7 +32,7 @@ export default function PlayoffAdminPage() {
     } catch { setMsg({ kind: 'err', text: 'Failed to load seasons' }) }
     setLoading(false)
   }, [])
-  useEffect(() => { if (authed) load() }, [authed, load])
+  useEffect(() => { load() }, [load])
 
   const generate = async (seasonId, leagueName, seasonName) => {
     if (!confirm(`Build the playoff bracket for ${leagueName} — ${seasonName}?\n\nUses the end-of-season standings and this season's division sizes. You can edit every match afterwards.`)) return
@@ -105,8 +62,6 @@ export default function PlayoffAdminPage() {
     } catch { setMsg({ kind: 'err', text: 'Network error' }) }
     setBusyId(null)
   }
-
-  if (!authed) return <AuthGate onAuth={() => setAuthed(true)} />
 
   return (
     <div className="py-10 sm:py-12 px-4">

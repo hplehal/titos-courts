@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 import { generateRoundRobin } from '@/lib/tournament/generateRoundRobin'
 import { MATCH_STATUS, ROUND_INTERVAL_MINUTES } from '@/lib/tournament/constants'
@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic'
  * Idempotent per-pool: skips pools that already have matches.
  */
 export async function POST(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await prisma.tournament.findUnique({
@@ -166,7 +166,7 @@ export async function POST(request, { params }) {
  * Keeps brackets intact. Useful for redrawing pools.
  */
 export async function DELETE(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await prisma.tournament.findUnique({

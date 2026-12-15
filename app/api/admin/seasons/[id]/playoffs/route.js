@@ -20,6 +20,7 @@
 
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateLeague } from '@/lib/server/leagues'
 import { buildPlayoffPlan } from '@/lib/league/generatePlayoffBracket'
 import { resolveDivisions, tierFactor } from '@/lib/league/seasonConfig'
@@ -31,6 +32,7 @@ const REGULAR_SEASON_WEEKS = 9
 const PLAYOFF_WEEK_NUMBERS = [10, 11]
 
 export async function POST(request, { params }) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { id: seasonId } = await params
   try {
     const body = await request.json().catch(() => ({}))
@@ -184,6 +186,7 @@ export async function POST(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { id: seasonId } = await params
   try {
     const position = Number.parseInt(new URL(request.url).searchParams.get('position'), 10)

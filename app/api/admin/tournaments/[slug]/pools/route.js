@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 import { poolLabel } from '@/lib/tournament/constants'
 
@@ -35,7 +35,7 @@ function shuffle(arr) {
  * Refuses if any pools already exist for this tournament.
  */
 export async function POST(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await prisma.tournament.findUnique({
@@ -117,7 +117,7 @@ export async function POST(request, { params }) {
  * DELETE — tear down pools (for re-draw). Only allowed when no matches exist yet.
  */
 export async function DELETE(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await prisma.tournament.findUnique({

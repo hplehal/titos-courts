@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +20,7 @@ async function findTournament(slug) {
  * seasons bulk flow), and a summary `{ count, skipped, errors }` is returned.
  */
 export async function POST(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await findTournament(slug)
@@ -83,7 +83,7 @@ export async function POST(request, { params }) {
 
 /** PATCH — edit a team. Requires teamId in body. */
 export async function PATCH(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const body = await request.json()
@@ -106,7 +106,7 @@ export async function PATCH(request, { params }) {
 
 /** DELETE — remove a team. Rejects if team has matches already played. */
 export async function DELETE(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const { searchParams } = new URL(request.url)

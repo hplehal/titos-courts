@@ -7,6 +7,7 @@
 
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateLeague } from '@/lib/server/leagues'
 import { deletePlayoffMatches, loadPlayoffContext, parsePlayoffMatchInput } from '@/lib/server/playoffMatches'
 
@@ -22,6 +23,7 @@ async function contextForMatch(seasonId, matchId) {
 }
 
 export async function PATCH(request, { params }) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { id: seasonId, matchId } = await params
   try {
     const body = await request.json()
@@ -41,7 +43,8 @@ export async function PATCH(request, { params }) {
   }
 }
 
-export async function DELETE(_request, { params }) {
+export async function DELETE(request, { params }) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { id: seasonId, matchId } = await params
   try {
     const { ctx, error: notFound } = await contextForMatch(seasonId, matchId)

@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 import { compressTournamentSchedule } from '@/lib/tournament/compressSchedule'
 import { computeMatchStatus } from '@/lib/tournament/computeMatchStatus'
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
  * Body: { scores: [{ setNumber, homeScore, awayScore }, ...] }
  */
 export async function PATCH(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug, matchId } = await params
   try {
     const body = await request.json()
@@ -88,7 +88,7 @@ export async function PATCH(request, { params }) {
  * Body: { scores: [{ setNumber, homeScore, awayScore }, ...] }
  */
 export async function POST(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug, matchId } = await params
   try {
     const body = await request.json()
@@ -160,7 +160,7 @@ export async function POST(request, { params }) {
  * when a result needs to be redone from scratch.
  */
 export async function DELETE(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug, matchId } = await params
   try {
     const match = await prisma.tournamentMatch.findUnique({

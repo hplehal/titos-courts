@@ -1,11 +1,13 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateLeagueByWeek } from '@/lib/server/leagues'
 
 export const dynamic = 'force-dynamic'
 
 // GET: Fetch matches for a specific week with scores
 export async function GET(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { searchParams } = new URL(request.url)
   const weekId = searchParams.get('weekId')
 
@@ -27,6 +29,7 @@ export async function GET(request) {
 
 // PATCH: Mark a week as completed
 export async function PATCH(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     const { weekId, status } = body
@@ -60,6 +63,7 @@ export async function PATCH(request) {
 
 // POST: Save scores for a match
 export async function POST(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     const { matchId, scores, status } = body

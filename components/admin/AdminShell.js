@@ -7,7 +7,7 @@ import {
   Shield, LayoutDashboard, Calendar, Users, FileText, Trophy,
   ExternalLink, LogOut, Menu, X, MapPin, BarChart3, Medal, Layers,
 } from 'lucide-react'
-import AuthGate, { ADMIN_AUTH_KEY, ADMIN_PW_KEY } from '@/components/admin/AuthGate'
+import AuthGate from '@/components/admin/AuthGate'
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
@@ -86,10 +86,13 @@ export default function AdminShell({ children }) {
 
   useEffect(() => { setMobileOpen(false) }, [pathname])
 
-  const signOut = () => {
-    // Clear both the auth flag and the echoed password used by adminFetch
-    sessionStorage.removeItem(ADMIN_AUTH_KEY)
-    sessionStorage.removeItem(ADMIN_PW_KEY)
+  const signOut = async () => {
+    // The session cookie is HttpOnly, so only the server can clear it.
+    try {
+      await fetch('/api/admin/auth', { method: 'DELETE' })
+    } catch {
+      // Reload anyway — AuthGate re-checks the session with the server.
+    }
     window.location.reload()
   }
 

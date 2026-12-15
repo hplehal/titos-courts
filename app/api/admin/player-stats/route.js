@@ -14,6 +14,7 @@
 
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateLeagueStats } from '@/lib/server/playerStats'
 import { revalidateLeague } from '@/lib/server/leagues'
 
@@ -96,6 +97,7 @@ function parsePaste(text) {
    GET — list teams + players + weeks for the admin UI selectors
    ────────────────────────────────────────────────────────────── */
 export async function GET(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { searchParams } = new URL(request.url)
   const leagueSlug = searchParams.get('leagueSlug')
   if (!leagueSlug) return NextResponse.json({ error: 'leagueSlug required' }, { status: 400 })
@@ -130,6 +132,7 @@ export async function GET(request) {
    POST — preview or commit
    ────────────────────────────────────────────────────────────── */
 export async function POST(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const { searchParams } = new URL(request.url)
     const action = searchParams.get('action') || 'preview'
@@ -258,6 +261,7 @@ export async function POST(request) {
    DELETE — wipe stats for a given week (admin escape hatch)
    ────────────────────────────────────────────────────────────── */
 export async function DELETE(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const { leagueSlug, weekNumber } = await request.json()
     if (!leagueSlug || !weekNumber) {

@@ -1,9 +1,11 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const registrations = await prisma.registration.findMany({
     orderBy: { createdAt: 'desc' },
   })
@@ -11,6 +13,7 @@ export async function GET() {
 }
 
 export async function PATCH(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     const { id, paymentStatus } = body

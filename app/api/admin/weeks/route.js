@@ -1,10 +1,12 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 
 export const dynamic = 'force-dynamic'
 
 // GET: List weeks for a season with match counts
 export async function GET(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const { searchParams } = new URL(request.url)
     const seasonId = searchParams.get('seasonId')
@@ -30,6 +32,7 @@ export async function GET(request) {
 
 // PATCH: Update week status or date
 export async function PATCH(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     const { weekId, status, date } = body
@@ -67,6 +70,7 @@ export async function PATCH(request) {
 
 // POST: Add a week or generate matches
 export async function POST(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
 
@@ -376,6 +380,7 @@ async function handleSetPlacements({ weekId, tierAssignments }) {
 // ─── DELETE WEEK OR MATCHES ───
 
 export async function DELETE(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     const { weekId, matchesOnly } = body

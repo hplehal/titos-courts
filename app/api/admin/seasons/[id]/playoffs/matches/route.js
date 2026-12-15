@@ -10,13 +10,15 @@
 
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateLeague } from '@/lib/server/leagues'
 import { resolveDivisions } from '@/lib/league/seasonConfig'
 import { loadPlayoffContext, parsePlayoffMatchInput } from '@/lib/server/playoffMatches'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { id: seasonId } = await params
   try {
     const ctx = await loadPlayoffContext(seasonId)
@@ -36,6 +38,7 @@ export async function GET(_request, { params }) {
 }
 
 export async function POST(request, { params }) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { id: seasonId } = await params
   try {
     const body = await request.json()

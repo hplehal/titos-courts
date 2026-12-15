@@ -10,7 +10,7 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateLeague } from '@/lib/server/leagues'
 import { parseLeagueInput, tiersPerSlotFor } from '@/lib/league/leagueInput'
 
@@ -25,7 +25,7 @@ function revalidateLeagues(slug) {
 }
 
 export async function GET(request) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const leagues = await prisma.league.findMany({
       orderBy: { createdAt: 'asc' },
@@ -39,7 +39,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     const { data, error } = parseLeagueInput(body, { create: true })
@@ -62,7 +62,7 @@ export async function POST(request) {
 }
 
 export async function PATCH(request) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     if (!body.id) return NextResponse.json({ error: 'id required' }, { status: 400 })

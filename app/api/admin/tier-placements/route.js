@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateLeagueByWeek } from '@/lib/server/leagues'
 import { defaultTierLayout } from '@/lib/league/seasonConfig'
 
@@ -7,6 +8,7 @@ export const dynamic = 'force-dynamic'
 
 // GET: Fetch placements for a week
 export async function GET(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { searchParams } = new URL(request.url)
   const weekId = searchParams.get('weekId')
 
@@ -25,6 +27,7 @@ export async function GET(request) {
 
 // PATCH: Swap two teams between tiers for any week
 export async function PATCH(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const { weekId, teamAId, teamBId } = await request.json()
     if (!weekId || !teamAId || !teamBId) {
@@ -52,6 +55,7 @@ export async function PATCH(request) {
 
 // POST: Save tier assignments OR ensure tiers exist for a season
 export async function POST(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
 

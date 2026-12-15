@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { slugify } from '@/lib/utils'
 import { revalidateLeague } from '@/lib/server/leagues'
 import { MAX_DIVISIONS, defaultTierLayout, leagueRules, tierLayout } from '@/lib/league/seasonConfig'
@@ -20,7 +21,8 @@ async function leagueSlugForTier(tierId) {
 export const dynamic = 'force-dynamic'
 
 // GET: List all seasons with league info
-export async function GET() {
+export async function GET(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const seasons = await prisma.season.findMany({
       include: {
@@ -52,6 +54,7 @@ export async function GET() {
 
 // POST: Create new season OR bulk add teams
 export async function POST(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
 
@@ -136,6 +139,7 @@ export async function POST(request) {
 
 // PATCH: Update season status (archive) or update team details
 export async function PATCH(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
 
@@ -314,6 +318,7 @@ export async function PATCH(request) {
 
 // DELETE: Remove a player from a team
 export async function DELETE(request) {
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const { searchParams } = new URL(request.url)
     const playerId = searchParams.get('playerId')

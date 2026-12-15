@@ -35,7 +35,7 @@ describe('/api/admin/auth', () => {
     const setCookie = res.headers.get('set-cookie')
     expect(setCookie).toMatch(/HttpOnly/i)
     expect(setCookie).toMatch(/SameSite=Strict/i)
-    expect(setCookie).toMatch(/Path=\/api\/admin/)
+    expect(setCookie).toMatch(/Path=\//)
     expect(setCookie).not.toMatch(/Secure/i)
 
     const token = res.cookies.get(ADMIN_SESSION_COOKIE).value

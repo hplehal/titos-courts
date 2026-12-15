@@ -10,50 +10,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Loader2, Upload, Eye, Check, AlertCircle, Shield, Trash2 } from 'lucide-react'
+import { ArrowLeft, Loader2, Upload, Eye, Check, AlertCircle, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-function AuthGate({ onAuth }) {
-  const [pw, setPw] = useState('')
-  const [err, setErr] = useState('')
-  const [checking, setChecking] = useState(false)
-  const submit = async (e) => {
-    e.preventDefault()
-    setChecking(true)
-    setErr('')
-    try {
-      const res = await fetch('/api/admin/auth', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw }),
-      })
-      if (res.ok) { sessionStorage.setItem('admin_auth', 'true'); onAuth() }
-      else setErr('Invalid password')
-    } catch { setErr('Connection error') }
-    setChecking(false)
-  }
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="card rounded-xl p-8 w-full max-w-sm">
-        <div className="text-center mb-6">
-          <Shield className="w-10 h-10 text-titos-gold mx-auto mb-3" aria-hidden="true" />
-          <h1 className="font-display text-2xl font-black text-titos-white">Admin Access</h1>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
-          <label htmlFor="pw" className="sr-only">Password</label>
-          <input
-            id="pw" type="password" value={pw} onChange={e => setPw(e.target.value)}
-            placeholder="Password" autoFocus
-            className="w-full px-4 py-3 bg-titos-elevated border border-titos-border rounded-lg text-titos-white placeholder-titos-gray-500 focus:outline-none focus:border-titos-gold/50"
-          />
-          {err && <p className="text-status-live text-sm text-center" role="alert">{err}</p>}
-          <button type="submit" disabled={checking} className="w-full btn-primary justify-center cursor-pointer">
-            {checking ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : 'Sign In'}
-          </button>
-        </form>
-      </div>
-    </div>
-  )
-}
 
 const EXAMPLE_PASTE = `# Paste tab-separated rows copied from the master sheet.
 # Format: TEAM<tab>PLAYER<tab>#<tab>KILLS<tab>ASSISTS<tab>DIGS<tab>ACES<tab>BLOCKS
@@ -62,8 +20,8 @@ SNORLAX SIX\tAndrea Enriquez\t11\t1\t1\t2\t0\t0
 SNORLAX SIX\tDominic Medalle\t1\t12\t1\t2\t2\t2
 HOUSE OF HOPS\tLong Nguyen\t14\t13\t0\t1\t0\t10`
 
+// Auth is handled by the shared AuthGate in app/admin/layout.js (AdminShell).
 export default function StatsAdminPage() {
-  const [authed, setAuthed] = useState(false)
   const [meta, setMeta] = useState(null) // { league, season, teams, weeks }
   const [leagueSlug, setLeagueSlug] = useState('thursday-rec-coed')
   const [weekNumber, setWeekNumber] = useState('')
@@ -73,10 +31,6 @@ export default function StatsAdminPage() {
   const [committing, setCommitting] = useState(false)
   const [result, setResult] = useState(null)
   const [err, setErr] = useState('')
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && sessionStorage.getItem('admin_auth') === 'true') setAuthed(true)
-  }, [])
 
   const loadMeta = useCallback(async () => {
     if (!leagueSlug) return
@@ -93,7 +47,7 @@ export default function StatsAdminPage() {
     } catch { setErr('Network error') }
   }, [leagueSlug, weekNumber])
 
-  useEffect(() => { if (authed) loadMeta() }, [authed, loadMeta])
+  useEffect(() => { loadMeta() }, [loadMeta])
 
   const onPreview = async () => {
     setLoading(true); setErr(''); setPreview(null); setResult(null)
@@ -141,8 +95,6 @@ export default function StatsAdminPage() {
       else setResult({ wiped: data.deleted })
     } catch { setErr('Network error') }
   }
-
-  if (!authed) return <AuthGate onAuth={() => setAuthed(true)} />
 
   const matched = preview?.rows?.filter(r => r.teamMatch) || []
   const willCreate = matched.filter(r => r.willCreate)

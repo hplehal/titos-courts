@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 import { TOURNAMENT_STATUS } from '@/lib/tournament/constants'
 import { slugify } from '@/lib/utils'
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 
 /** GET /api/admin/tournaments — list all tournaments (admin-only). */
 export async function GET(request) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const tournaments = await prisma.tournament.findMany({
     orderBy: { date: 'desc' },
     select: {
@@ -23,7 +23,7 @@ export async function GET(request) {
 
 /** POST /api/admin/tournaments — create a new tournament. */
 export async function POST(request) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   try {
     const body = await request.json()
     const {

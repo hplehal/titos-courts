@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic'
  * therefore lines up with what the PDF expects — s1 v s3, s2 v s4, etc.).
  */
 export async function POST(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await prisma.tournament.findUnique({

@@ -8,48 +8,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Loader2, Save, Check, Trash2, Shield, Plus } from 'lucide-react'
+import { ArrowLeft, Loader2, Save, Check, Trash2, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const TEAMS_PER_TIER = 3
-
-function AuthGate({ onAuth }) {
-  const [pw, setPw] = useState('')
-  const [err, setErr] = useState('')
-  const [checking, setChecking] = useState(false)
-  const submit = async (e) => {
-    e.preventDefault()
-    setChecking(true)
-    setErr('')
-    try {
-      const res = await fetch('/api/admin/auth', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: pw }),
-      })
-      if (res.ok) { sessionStorage.setItem('admin_auth', 'true'); onAuth() }
-      else setErr('Invalid password')
-    } catch { setErr('Connection error') }
-    setChecking(false)
-  }
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="card rounded-xl p-8 w-full max-w-sm">
-        <div className="text-center mb-6">
-          <Shield className="w-10 h-10 text-titos-gold mx-auto mb-3" />
-          <h1 className="font-display text-2xl font-black text-titos-white">Admin Access</h1>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
-          <input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="Password" autoFocus
-            className="w-full px-4 py-3 bg-titos-elevated border border-titos-border rounded-lg text-titos-white placeholder-titos-gray-500 focus:outline-none focus:border-titos-gold/50" />
-          {err && <p className="text-status-live text-sm text-center">{err}</p>}
-          <button type="submit" disabled={checking} className="w-full btn-primary justify-center">
-            {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sign In'}
-          </button>
-        </form>
-      </div>
-    </div>
-  )
-}
 
 function TierRow({ tier, isBottom, onSaved }) {
   const [court, setCourt] = useState(String(tier.courtNumber))
@@ -165,17 +127,13 @@ function TierRow({ tier, isBottom, onSaved }) {
   )
 }
 
+// Auth is handled by the shared AuthGate in app/admin/layout.js (AdminShell).
 export default function CourtsAdminPage() {
-  const [authed, setAuthed] = useState(false)
   const [seasons, setSeasons] = useState([])
   const [selectedSeasonId, setSelectedSeasonId] = useState('')
   const [loading, setLoading] = useState(true)
   const [adding, setAdding] = useState(false)
   const [pageMsg, setPageMsg] = useState({ kind: '', text: '' })
-
-  useEffect(() => {
-    if (typeof window !== 'undefined' && sessionStorage.getItem('admin_auth') === 'true') setAuthed(true)
-  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -192,9 +150,7 @@ export default function CourtsAdminPage() {
     setLoading(false)
   }, [selectedSeasonId])
 
-  useEffect(() => { if (authed) load() }, [authed, load])
-
-  if (!authed) return <AuthGate onAuth={() => setAuthed(true)} />
+  useEffect(() => { load() }, [load])
 
   const selected = seasons.find(s => s.id === selectedSeasonId)
   const tiers = (selected?.tiers || []).slice().sort((a, b) => a.tierNumber - b.tierNumber)

@@ -1,13 +1,13 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 
 export const dynamic = 'force-dynamic'
 
 /** GET full tournament record for the admin detail page. */
 export async function GET(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   const tournament = await prisma.tournament.findUnique({
     where: { slug },
@@ -29,7 +29,7 @@ export async function GET(request, { params }) {
 
 /** PATCH tournament fields (name, venue, date, status, poolSize, poolCount, ...). */
 export async function PATCH(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const body = await request.json()
@@ -63,7 +63,7 @@ export async function PATCH(request, { params }) {
 
 /** DELETE the tournament and everything attached to it (cascade via app logic). */
 export async function DELETE(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await prisma.tournament.findUnique({ where: { slug }, select: { id: true } })

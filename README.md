@@ -40,7 +40,11 @@ Create a `.env` file:
 ```
 DATABASE_URL="your-postgres-connection-string"
 ADMIN_PASSWORD="your-admin-password"
+ADMIN_SESSION_SECRET="random-string-of-at-least-32-characters"
 ```
+
+- `ADMIN_PASSWORD` — the password for the `/admin` login.
+- `ADMIN_SESSION_SECRET` — signs the HttpOnly session cookie issued when an admin logs in (valid for 12 hours). `middleware.js` checks that cookie on every `/api/admin/*` request. Generate a value with `openssl rand -base64 32`. **Required:** if it is missing or shorter than 32 characters, admin login is refused and every admin API call returns 401. Changing it signs out every admin. Set it for each Vercel environment before deploying.
 
 ## Project Structure
 

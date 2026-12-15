@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { checkAdminPassword, unauthorized } from '@/lib/server/adminAuth'
+import { isAdminRequest, unauthorized } from '@/lib/server/adminAuth'
 import { revalidateTournament } from '@/lib/server/tournaments'
 import { diagnoseBracketReadiness } from '@/lib/tournament/canStartBrackets'
 import { generateBracketSeeding } from '@/lib/tournament/generateBracketSeeding'
@@ -32,7 +32,7 @@ export const dynamic = 'force-dynamic'
  * Refuses if brackets already exist — admin must explicitly delete first.
  */
 export async function POST(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     // Optional admin override for when playoffs actually start (lunch ran
@@ -226,7 +226,7 @@ export async function POST(request, { params }) {
  * regenerate — which requires this to actually succeed.
  */
 export async function DELETE(request, { params }) {
-  if (!checkAdminPassword(request)) return unauthorized()
+  if (!(await isAdminRequest(request))) return unauthorized()
   const { slug } = await params
   try {
     const t = await prisma.tournament.findUnique({

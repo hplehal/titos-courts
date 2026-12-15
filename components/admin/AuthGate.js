@@ -1,41 +1,45 @@
 'use client'
 
-// Shared admin password gate — wraps any /admin/* page. Renders its children
-// only once the user has typed the correct password. Stores the actual
-// password in sessionStorage so mutation calls can echo it as a header for
-// server-side re-verification (see lib/server/adminAuth.js + adminFetch).
+// Shared admin password gate — wraps every /admin/* page via AdminShell.
+// The server is the source of truth: on load the gate asks GET /api/admin/auth
+// whether the HttpOnly session cookie is valid, and signing in POSTs the
+// password so the server can set that cookie. Nothing in sessionStorage is
+// trusted. Any 401 from an /api/admin/* call (expired or missing session)
+// drops the user back to this form.
 
 import { useEffect, useState } from 'react'
 import { Shield, Loader2 } from 'lucide-react'
+import { onAdminUnauthorized } from '@/lib/adminFetch'
 
-export const ADMIN_AUTH_KEY = 'admin_auth'
-export const ADMIN_PW_KEY = 'admin_pw'
+// Keys written by the old client-only gate. Cleared so a stale plaintext
+// password doesn't linger in sessionStorage.
+const LEGACY_SESSION_KEYS = ['admin_auth', 'admin_pw']
 
 export default function AuthGate({ children }) {
-  const [authed, setAuthed] = useState(false)
-  const [ready, setReady] = useState(false)
+  const [status, setStatus] = useState('checking') // 'checking' | 'authed' | 'login'
   const [pw, setPw] = useState('')
   const [err, setErr] = useState('')
-  const [checking, setChecking] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    // Require BOTH keys. If a stale session has only the flag (from before the
-    // password-echo pattern was added), force re-login — otherwise mutation
-    // calls silently send an empty x-admin-password header and get 401s.
-    const hasFlag = sessionStorage.getItem(ADMIN_AUTH_KEY) === 'true'
-    const hasPw = !!sessionStorage.getItem(ADMIN_PW_KEY)
-    if (hasFlag && hasPw) {
-      setAuthed(true)
-    } else if (hasFlag && !hasPw) {
-      sessionStorage.removeItem(ADMIN_AUTH_KEY)
-    }
-    setReady(true)
+    LEGACY_SESSION_KEYS.forEach(key => sessionStorage.removeItem(key))
+
+    const unsubscribe = onAdminUnauthorized(() => {
+      setStatus('login')
+      setErr('Your session has expired. Please sign in again.')
+    })
+
+    let cancelled = false
+    fetch('/api/admin/auth', { cache: 'no-store' })
+      .then(res => { if (!cancelled) setStatus(res.ok ? 'authed' : 'login') })
+      .catch(() => { if (!cancelled) { setStatus('login'); setErr('Connection error') } })
+
+    return () => { cancelled = true; unsubscribe() }
   }, [])
 
   const submit = async (e) => {
     e.preventDefault()
-    setChecking(true); setErr('')
+    setSubmitting(true); setErr('')
     try {
       const res = await fetch('/api/admin/auth', {
         method: 'POST',
@@ -43,20 +47,22 @@ export default function AuthGate({ children }) {
         body: JSON.stringify({ password: pw }),
       })
       if (res.ok) {
-        sessionStorage.setItem(ADMIN_AUTH_KEY, 'true')
-        sessionStorage.setItem(ADMIN_PW_KEY, pw)
-        setAuthed(true)
-      } else {
+        setPw('')
+        setStatus('authed')
+      } else if (res.status === 401) {
         setErr('Invalid password')
+      } else {
+        const data = await res.json().catch(() => ({}))
+        setErr(data.error || 'Sign-in failed')
       }
     } catch {
       setErr('Connection error')
     }
-    setChecking(false)
+    setSubmitting(false)
   }
 
-  if (!ready) return null
-  if (authed) return children
+  if (status === 'checking') return null
+  if (status === 'authed') return children
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
@@ -74,9 +80,9 @@ export default function AuthGate({ children }) {
             autoFocus
             className="w-full px-4 py-3 bg-titos-elevated border border-titos-border rounded-lg text-titos-white placeholder-titos-gray-500 focus:outline-none focus:border-titos-gold/50"
           />
-          {err && <p className="text-status-live text-sm text-center">{err}</p>}
-          <button type="submit" disabled={checking} className="w-full btn-primary justify-center">
-            {checking ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sign In'}
+          {err && <p className="text-status-live text-sm text-center" role="alert">{err}</p>}
+          <button type="submit" disabled={submitting} className="w-full btn-primary justify-center">
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Sign In'}
           </button>
         </form>
       </div>

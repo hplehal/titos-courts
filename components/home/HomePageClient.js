@@ -198,18 +198,6 @@ export default function HomePageClient({ initialResults, leagues = [] }) {
         <div className="relative z-[5] w-full pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
             <div className="max-w-2xl">
-              {/* Season badges */}
-              <div className="mb-6 animate-fade-in flex flex-wrap gap-2" style={{ animationDelay: '0.1s' }}>
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-titos-gold/10 border border-titos-gold/20 rounded-full text-titos-gold text-xs font-bold uppercase tracking-wider backdrop-blur-sm">
-                  <span className="w-1.5 h-1.5 bg-titos-gold rounded-full animate-pulse-live" />
-                  COED Season 9
-                </span>
-                <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-titos-gold/10 border border-titos-gold/20 rounded-full text-titos-gold text-xs font-bold uppercase tracking-wider backdrop-blur-sm">
-                  <span className="w-1.5 h-1.5 bg-titos-gold rounded-full animate-pulse-live" />
-                  Mens Season 7
-                </span>
-              </div>
-
               {/* Headline */}
               <h1
                 className="text-[clamp(3rem,7vw,6rem)] font-display font-black leading-[0.88] tracking-tight mb-6 animate-slide-up"

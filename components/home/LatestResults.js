@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Trophy, ChevronUp, ChevronDown, Minus } from 'lucide-react'
-import { cn, formatDate, getTierColor } from '@/lib/utils'
+import { ArrowRight, Trophy, ChevronUp, ChevronDown, Minus, CalendarClock, MapPin, Clock } from 'lucide-react'
+import { cn, formatDate, getTierColor, VENUE } from '@/lib/utils'
 
 // ---------------------------------------------------------------------------
 // Skeleton placeholder shown while the API call is in flight
@@ -150,7 +150,79 @@ function LeagueTab({ league, isActive, onClick }) {
 // ---------------------------------------------------------------------------
 // League results panel (tier grid + header for a single league)
 // ---------------------------------------------------------------------------
+// Shown while a season is still waiting on its first game: there are no
+// results to report, so point people at the match day that is coming.
+function UpcomingPanel({ league }) {
+  const { weekNumber, date, timeLabel, teams } = league.upcoming
+
+  return (
+    <div className="bg-titos-surface rounded-xl overflow-hidden">
+      <div className="px-5 py-4 flex items-center justify-between border-b border-titos-border/40">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-titos-gold/10 flex items-center justify-center">
+            <CalendarClock className="w-4 h-4 text-titos-gold" aria-hidden="true" />
+          </div>
+          <div>
+            <h3 className="font-black text-lg text-titos-white leading-tight">{league.name}</h3>
+            <span className="text-titos-gray-400 text-xs tracking-wide">
+              {league.seasonName && (
+                <span className="text-titos-gold/70 font-semibold">{league.seasonName} &middot; </span>
+              )}
+              Season opens Week {weekNumber}
+            </span>
+          </div>
+        </div>
+        <Link
+          href={`/schedule/${league.slug}`}
+          className="group/link flex items-center gap-1.5 text-titos-gold text-xs font-bold uppercase tracking-wider hover:gap-2.5 transition-all duration-200"
+        >
+          Full Schedule
+          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/link:translate-x-0.5" />
+        </Link>
+      </div>
+
+      <div className="p-5 space-y-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <span className="flex items-center gap-2 text-titos-white font-semibold">
+            <CalendarClock className="w-4 h-4 text-titos-gold flex-shrink-0" aria-hidden="true" />
+            {formatDate(date)}
+          </span>
+          {timeLabel && (
+            <span className="flex items-center gap-2 text-titos-gray-300">
+              <Clock className="w-4 h-4 text-titos-gray-500 flex-shrink-0" aria-hidden="true" />
+              {timeLabel}
+            </span>
+          )}
+          <span className="flex items-center gap-2 text-titos-gray-300">
+            <MapPin className="w-4 h-4 text-titos-gray-500 flex-shrink-0" aria-hidden="true" />
+            {VENUE}
+          </span>
+        </div>
+
+        {teams.length > 0 && (
+          <div>
+            <p className="text-titos-gray-500 text-[11px] font-bold uppercase tracking-[0.15em] mb-2">
+              {teams.length} teams playing
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {teams.map(name => (
+                <li
+                  key={name}
+                  className="px-2.5 py-1 rounded-lg bg-titos-card border border-titos-border/30 text-titos-gray-200 text-xs font-semibold"
+                >
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function LeaguePanel({ league }) {
+  if (league.upcoming) return <UpcomingPanel league={league} />
   if (!league.week || !league.week.tiers || league.week.tiers.length === 0) {
     return (
       <div className="bg-titos-surface rounded-xl p-8 text-center">
